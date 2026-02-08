@@ -53,6 +53,50 @@ export interface ProgramPercentages {
   }[];
 }
 
+const T1_EXERCISES = ["Bench", "Squat", "OHP", "TB Deadlift"];
+const T2_EXERCISES = ["Incline Bench", "CGBP", "Back Extensions", "Leg Press"];
+const T3_EXERCISES = [
+  "Seated DB Press",
+  "Side Lateral",
+  "Incline DB Press",
+  "DB Pull Over",
+  "Pull Ups",
+  "EZ Bar Curl",
+  "Leverage Row",
+  "Rear Delt Flyes",
+];
+
+const T1_WEEK_PERCENTAGES: Record<number, number> = {
+  1: 0.85,
+  2: 0.9,
+  3: 0.875,
+  4: 0.925,
+  5: 0.9,
+  6: 0.95,
+  7: 0.925,
+  8: 0.975,
+  9: 0.95,
+  10: 1.0,
+  11: 0.9,
+};
+
+const T2_WEEK_PERCENTAGES: Record<number, number> = {
+  1: 0.8,
+  2: 0.85,
+  3: 0.9,
+  4: 0.825,
+  5: 0.875,
+  6: 0.925,
+  7: 0.85,
+  8: 0.9,
+  9: 0.95,
+  10: 1.0,
+};
+
+function roundToNearestFive(value: number): number {
+  return Math.round(value / 5) * 5;
+}
+
 export function buildPercentageScheme(): ProgramPercentages {
   const scheme: ProgramPercentages = {};
 
@@ -109,20 +153,36 @@ export function calculateTargetWeight(
 
   if (!entry) return null;
 
-  if (entry.originalWeight === "BW") return "BW";
+  if (entry.originalWeight === "BW" || exerciseName === "Pull Ups") return "BW";
 
   const goalWeight = goalWeights[exerciseName];
   if (!goalWeight || goalWeight === 0) {
     return entry.originalWeight as number;
   }
 
-  const refGoal = REFERENCE_GOALS[exerciseName];
-  if (!refGoal || refGoal === 0) {
-    return entry.originalWeight as number;
+  if (exerciseName.startsWith("TEST ")) {
+    return goalWeight;
   }
 
-  const calculated = entry.percentage * goalWeight;
-  return Math.round(calculated * 4) / 4;
+  if (T3_EXERCISES.includes(exerciseName)) {
+    return goalWeight;
+  }
+
+  if (T1_EXERCISES.includes(exerciseName)) {
+    const percentage = T1_WEEK_PERCENTAGES[week];
+    if (!percentage) return entry.originalWeight as number;
+    const raw = goalWeight * percentage;
+    return week >= 4 ? roundToNearestFive(raw) : raw;
+  }
+
+  if (T2_EXERCISES.includes(exerciseName)) {
+    const percentage = T2_WEEK_PERCENTAGES[week];
+    if (!percentage) return entry.originalWeight as number;
+    const raw = goalWeight * percentage;
+    return week >= 4 ? roundToNearestFive(raw) : raw;
+  }
+
+  return entry.originalWeight as number;
 }
 
 export function getExerciseListForGoals(): string[] {
